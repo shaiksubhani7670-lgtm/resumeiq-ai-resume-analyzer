@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Databases & uploads
+instance/
+data/*.db
+data/*.sqlite
+*.db
+*.sqlite
+uploads/*
+!uploads/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.*
+
+# Test cache
+.pytest_cache/
+.coverage
+htmlcov/

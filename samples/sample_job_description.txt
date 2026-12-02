@@ -1,0 +1,17 @@
+Job Title: Junior AI / ML & Backend Software Engineer
+Company: NovaTech Labs
+
+About the Role:
+We are seeking an entry-level AI/ML and Python Software Engineer to build intelligent document processing pipelines, REST APIs, and scalable data services.
+
+Required Qualifications & Skills:
+- Strong proficiency in Python, SQL, and REST APIs using Flask or FastAPI.
+- Hands-on experience with Pandas, NumPy, Scikit-learn, and Machine Learning workflows.
+- Practical knowledge of NLP techniques including TF-IDF, Cosine Similarity, and text extraction (PyMuPDF).
+- Experience working with relational databases such as PostgreSQL or SQLite.
+- Familiarity with Docker, CI/CD pipelines, AWS cloud services, and Git version control.
+- Ability to write automated tests with Pytest and work in Agile engineering teams.
+
+Preferred Skills:
+- Exposure to Deep Learning frameworks such as PyTorch or TensorFlow.
+- Experience with Redis caching or Kubernetes deployments.
