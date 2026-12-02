@@ -11,35 +11,12 @@ const state = {
   },
 };
 
-const VIEW_META = {
-  analyze: {
-    title: "New Resume Analysis",
-    subtitle: "Upload a PDF resume and compare it against your target job description",
-  },
-  dashboard: {
-    title: "Match Dashboard",
-    subtitle: "NLP similarity, technical skill gaps, and actionable recommendations",
-  },
-  history: {
-    title: "Analysis History",
-    subtitle: "Saved evaluations stored in SQLite with match score progression",
-  },
-  taxonomy: {
-    title: "Skill Taxonomy",
-    subtitle: "Canonical technical skills recognized by the extraction engine",
-  },
-};
-
 const els = {
-  sidebar: document.getElementById("sidebar"),
-  sidebarBackdrop: document.getElementById("sidebarBackdrop"),
   mobileMenuBtn: document.getElementById("mobileMenuBtn"),
-  navItems: document.querySelectorAll(".nav-item"),
-  views: document.querySelectorAll(".view"),
-  pageTitle: document.getElementById("pageTitle"),
-  pageSubtitle: document.getElementById("pageSubtitle"),
+  mobileNavDrawer: document.getElementById("mobileNavDrawer"),
   historyBadge: document.getElementById("historyBadge"),
   quickNewBtn: document.getElementById("quickNewBtn"),
+  heroStartBtn: document.getElementById("heroStartBtn"),
   analyzeForm: document.getElementById("analyzeForm"),
   dropZone: document.getElementById("dropZone"),
   dropZoneTitle: document.getElementById("dropZoneTitle"),
@@ -54,7 +31,6 @@ const els = {
   jdWordCounter: document.getElementById("jdWordCounter"),
   resetFormBtn: document.getElementById("resetFormBtn"),
   recentPreviewList: document.getElementById("recentPreviewList"),
-  viewAllHistoryBtn: document.getElementById("viewAllHistoryBtn"),
   dashboardEmpty: document.getElementById("dashboardEmpty"),
   dashboardContent: document.getElementById("dashboardContent"),
   emptyToAnalyzeBtn: document.getElementById("emptyToAnalyzeBtn"),
@@ -99,26 +75,12 @@ function setLoading(visible) {
   els.loadingOverlay.classList.toggle("hidden", !visible);
 }
 
-function toggleSidebar(open) {
-  els.sidebar.classList.toggle("open", open);
-  els.sidebarBackdrop.classList.toggle("hidden", !open);
-}
-
-function switchView(viewName) {
-  els.navItems.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === viewName);
-  });
-  els.views.forEach((section) => {
-    section.classList.toggle("active", section.id === `view-${viewName}`);
-  });
-  const meta = VIEW_META[viewName] || VIEW_META.analyze;
-  els.pageTitle.textContent = meta.title;
-  els.pageSubtitle.textContent = meta.subtitle;
-  toggleSidebar(false);
-
-  if (viewName === "history") {
-    renderHistoryTrendChart();
+function scrollToSection(sectionId) {
+  const target = document.getElementById(sectionId);
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  els.mobileNavDrawer.classList.add("hidden");
 }
 
 function updateWordCounter() {
@@ -138,7 +100,7 @@ function setSelectedFileUI(file) {
   } else {
     els.dropZone.classList.remove("has-file");
     els.dropZoneTitle.textContent = "Drag & drop your PDF resume here";
-    els.dropZoneMeta.textContent = "or click to browse from your computer (.pdf)";
+    els.dropZoneMeta.textContent = "or click to browse from your computer (.pdf, max 5 MB)";
   }
 }
 
@@ -155,11 +117,20 @@ function getScoreVerdict(score) {
   return "Needs Targeted Skill Updates";
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function renderSkillChips(container, skills, chipClass, emptyText) {
   container.innerHTML = "";
   if (!skills || skills.length === 0) {
     const empty = document.createElement("div");
-    empty.className = "empty-inline";
+    empty.className = "text-xs text-zinc-500 py-2";
     empty.textContent = emptyText;
     container.appendChild(empty);
     return;
@@ -172,13 +143,12 @@ function renderSkillChips(container, skills, chipClass, emptyText) {
   });
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function darkChartDefaults() {
+  return {
+    tickColor: "#a1a1aa",
+    gridColor: "rgba(255, 255, 255, 0.08)",
+    legendColor: "#e4e4e7",
+  };
 }
 
 function renderDashboard(analysis) {
@@ -240,11 +210,11 @@ function renderDashboard(analysis) {
     const card = document.createElement("div");
     card.className = "suggestion-card";
     card.innerHTML = `
-      <div class="suggestion-head">
+      <div class="flex items-center gap-2 mb-1.5">
         <span class="pill ${priorityClass}">${escapeHtml(item.priority)}</span>
-        <span class="suggestion-title">${escapeHtml(item.title)}</span>
+        <span class="font-semibold text-sm text-white">${escapeHtml(item.title)}</span>
       </div>
-      <div class="suggestion-detail">${escapeHtml(item.detail)}</div>
+      <div class="text-xs text-zinc-400 leading-relaxed">${escapeHtml(item.detail)}</div>
     `;
     els.suggestionsContainer.appendChild(card);
   });
@@ -256,19 +226,19 @@ function renderDashboard(analysis) {
 
 function renderDashboardCharts(analysis) {
   if (typeof Chart === "undefined") return;
+  const theme = darkChartDefaults();
 
-  // 1. Score Doughnut
   destroyChart("scoreDoughnut");
   const scoreCtx = document.getElementById("scoreDoughnutChart");
   const remaining = Math.max(0, 100 - analysis.overall_score);
   state.charts.scoreDoughnut = new Chart(scoreCtx, {
     type: "doughnut",
     data: {
-      labels: ["Overall Match", "Gap to 100%"],
+      labels: ["Overall Match", "Gap Remaining"],
       datasets: [
         {
           data: [analysis.overall_score, remaining],
-          backgroundColor: ["#4f46e5", "#e2e8f0"],
+          backgroundColor: ["#ef233c", "#27272a"],
           borderWidth: 0,
         },
       ],
@@ -276,14 +246,13 @@ function renderDashboardCharts(analysis) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "70%",
+      cutout: "72%",
       plugins: {
-        legend: { position: "bottom" },
+        legend: { position: "bottom", labels: { color: theme.legendColor } },
       },
     },
   });
 
-  // 2. Category Breakdown Bar Chart
   destroyChart("categoryBar");
   const catCtx = document.getElementById("categoryBarChart");
   const breakdown = analysis.category_breakdown || [];
@@ -295,13 +264,13 @@ function renderDashboardCharts(analysis) {
         {
           label: "JD Required",
           data: breakdown.map((b) => b.jd_count),
-          backgroundColor: "#94a3b8",
+          backgroundColor: "#3f3f46",
           borderRadius: 6,
         },
         {
           label: "Matched in Resume",
           data: breakdown.map((b) => b.matched_count),
-          backgroundColor: "#4f46e5",
+          backgroundColor: "#ef233c",
           borderRadius: 6,
         },
       ],
@@ -310,15 +279,15 @@ function renderDashboardCharts(analysis) {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        y: { beginAtZero: true, ticks: { precision: 0 } },
+        x: { ticks: { color: theme.tickColor }, grid: { color: theme.gridColor } },
+        y: { beginAtZero: true, ticks: { precision: 0, color: theme.tickColor }, grid: { color: theme.gridColor } },
       },
       plugins: {
-        legend: { position: "bottom" },
+        legend: { position: "bottom", labels: { color: theme.legendColor } },
       },
     },
   });
 
-  // 3. Top Keywords Comparison Horizontal Bar
   destroyChart("keywords");
   const kwCtx = document.getElementById("keywordChart");
   const keywords = (analysis.top_keywords || []).slice(0, 10);
@@ -330,7 +299,7 @@ function renderDashboardCharts(analysis) {
         {
           label: "Job Description TF-IDF Weight",
           data: keywords.map((k) => k.jd_weight),
-          backgroundColor: "#6366f1",
+          backgroundColor: "#ef233c",
           borderRadius: 4,
         },
         {
@@ -345,8 +314,12 @@ function renderDashboardCharts(analysis) {
       indexAxis: "y",
       responsive: true,
       maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { color: theme.tickColor }, grid: { color: theme.gridColor } },
+        y: { ticks: { color: theme.tickColor }, grid: { color: theme.gridColor } },
+      },
       plugins: {
-        legend: { position: "bottom" },
+        legend: { position: "bottom", labels: { color: theme.legendColor } },
       },
     },
   });
@@ -354,6 +327,7 @@ function renderDashboardCharts(analysis) {
 
 function renderHistoryTrendChart() {
   if (typeof Chart === "undefined") return;
+  const theme = darkChartDefaults();
   destroyChart("historyTrend");
   const ctx = document.getElementById("historyTrendChart");
   const ordered = [...state.history].reverse();
@@ -366,15 +340,15 @@ function renderHistoryTrendChart() {
         {
           label: "Overall Match %",
           data: ordered.map((item) => item.overall_score),
-          borderColor: "#4f46e5",
-          backgroundColor: "rgba(79, 70, 229, 0.12)",
+          borderColor: "#ef233c",
+          backgroundColor: "rgba(239, 35, 60, 0.14)",
           fill: true,
           tension: 0.3,
         },
         {
           label: "Skill Match %",
           data: ordered.map((item) => item.skill_match_rate),
-          borderColor: "#059669",
+          borderColor: "#10b981",
           fill: false,
           tension: 0.3,
         },
@@ -384,10 +358,11 @@ function renderHistoryTrendChart() {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        y: { min: 0, max: 100 },
+        x: { ticks: { color: theme.tickColor }, grid: { color: theme.gridColor } },
+        y: { min: 0, max: 100, ticks: { color: theme.tickColor }, grid: { color: theme.gridColor } },
       },
       plugins: {
-        legend: { position: "bottom" },
+        legend: { position: "bottom", labels: { color: theme.legendColor } },
       },
     },
   });
@@ -396,34 +371,33 @@ function renderHistoryTrendChart() {
 function renderHistory() {
   els.historyBadge.textContent = state.history.length;
 
-  // Recent preview on New Analysis page
   els.recentPreviewList.innerHTML = "";
   if (state.history.length === 0) {
     els.recentPreviewList.innerHTML =
-      '<div class="empty-inline">No analyses saved yet. Run your first comparison!</div>';
+      '<div class="text-sm text-zinc-500 py-3">No analyses saved yet. Run your first comparison!</div>';
   } else {
     state.history.slice(0, 4).forEach((item) => {
       const div = document.createElement("div");
       div.className = "recent-item";
       div.innerHTML = `
         <div>
-          <div class="recent-title">${escapeHtml(item.job_title)}</div>
-          <div class="recent-meta">${escapeHtml(item.resume_filename)} &middot; ${escapeHtml(item.created_at)}</div>
+          <div class="font-semibold text-sm text-white">${escapeHtml(item.job_title)}</div>
+          <div class="text-xs text-zinc-500">${escapeHtml(item.resume_filename)} &middot; ${escapeHtml(item.created_at)}</div>
         </div>
-        <span class="pill ${item.overall_score >= 70 ? "pill-success" : "pill-warning"}">${item.overall_score}%</span>
+        <span class="pill ${item.overall_score >= 70 ? "pill-success" : "pill-danger"}">${item.overall_score}%</span>
       `;
       div.addEventListener("click", () => {
         renderDashboard(item);
-        switchView("dashboard");
+        scrollToSection("dashboard");
       });
       els.recentPreviewList.appendChild(div);
     });
   }
 
-  // Full history table
   if (state.history.length === 0) {
     els.historyEmpty.classList.remove("hidden");
     els.historyTableWrap.classList.add("hidden");
+    renderHistoryTrendChart();
     return;
   }
 
@@ -435,28 +409,30 @@ function renderHistory() {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td>
-        <strong>${escapeHtml(item.job_title)}</strong>
-        ${item.company_name ? `<div class="recent-meta">${escapeHtml(item.company_name)}</div>` : ""}
+        <strong class="text-white">${escapeHtml(item.job_title)}</strong>
+        ${item.company_name ? `<div class="text-xs text-zinc-500">${escapeHtml(item.company_name)}</div>` : ""}
       </td>
-      <td>${escapeHtml(item.resume_filename)}</td>
-      <td><strong>${item.overall_score}%</strong></td>
-      <td>${item.skill_match_rate}%</td>
-      <td>${item.tfidf_similarity}%</td>
-      <td>${escapeHtml(item.created_at)}</td>
+      <td class="text-zinc-300">${escapeHtml(item.resume_filename)}</td>
+      <td><strong class="text-[#ef233c]">${item.overall_score}%</strong></td>
+      <td class="text-zinc-300">${item.skill_match_rate}%</td>
+      <td class="text-zinc-300">${item.tfidf_similarity}%</td>
+      <td class="text-zinc-400">${escapeHtml(item.created_at)}</td>
       <td>
-        <div class="table-actions">
-          <button class="btn btn-outline btn-sm open-btn" type="button">Open</button>
-          <button class="btn-danger-ghost delete-btn" type="button">Delete</button>
+        <div class="flex gap-2">
+          <button class="px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-white open-btn" type="button">Open</button>
+          <button class="px-3 py-1 rounded-full bg-[#ef233c]/10 hover:bg-[#ef233c]/25 border border-[#ef233c]/35 text-xs font-semibold text-[#fda4af] delete-btn" type="button">Delete</button>
         </div>
       </td>
     `;
     tr.querySelector(".open-btn").addEventListener("click", () => {
       renderDashboard(item);
-      switchView("dashboard");
+      scrollToSection("dashboard");
     });
     tr.querySelector(".delete-btn").addEventListener("click", () => deleteAnalysisRecord(item.id));
     els.historyTableBody.appendChild(tr);
   });
+
+  renderHistoryTrendChart();
 }
 
 function renderTaxonomy(filterText = "") {
@@ -471,9 +447,9 @@ function renderTaxonomy(filterText = "") {
 
     const group = document.createElement("div");
     group.className = "taxonomy-group";
-    group.innerHTML = `<h4>${escapeHtml(category)} (${filtered.length})</h4>`;
+    group.innerHTML = `<h4 class="text-sm font-semibold text-white mb-3">${escapeHtml(category)} <span class="text-zinc-500">(${filtered.length})</span></h4>`;
     const wrap = document.createElement("div");
-    wrap.className = "chip-wrap";
+    wrap.className = "flex flex-wrap gap-2";
     filtered.forEach((skill) => {
       const chip = document.createElement("span");
       chip.className = "skill-chip chip-neutral";
@@ -507,7 +483,6 @@ async function deleteAnalysisRecord(id) {
       renderDashboard(null);
     }
     await fetchHistory();
-    renderHistoryTrendChart();
     showToast("Analysis deleted from history.", "success");
   } catch (err) {
     showToast(err.message, "error");
@@ -567,7 +542,7 @@ async function handleAnalyzeSubmit(event) {
 
     await fetchHistory();
     renderDashboard(data.analysis);
-    switchView("dashboard");
+    scrollToSection("dashboard");
     showToast(`Analysis complete — ${data.analysis.overall_score}% match!`, "success");
   } catch (err) {
     showToast(err.message, "error");
@@ -577,15 +552,17 @@ async function handleAnalyzeSubmit(event) {
 }
 
 function initEvents() {
-  els.navItems.forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  els.mobileMenuBtn.addEventListener("click", () => {
+    els.mobileNavDrawer.classList.toggle("hidden");
   });
 
-  els.mobileMenuBtn.addEventListener("click", () => toggleSidebar(true));
-  els.sidebarBackdrop.addEventListener("click", () => toggleSidebar(false));
-  els.quickNewBtn.addEventListener("click", () => switchView("analyze"));
-  els.emptyToAnalyzeBtn.addEventListener("click", () => switchView("analyze"));
-  els.viewAllHistoryBtn.addEventListener("click", () => switchView("history"));
+  document.querySelectorAll(".mobile-nav-link").forEach((link) => {
+    link.addEventListener("click", () => els.mobileNavDrawer.classList.add("hidden"));
+  });
+
+  els.quickNewBtn.addEventListener("click", () => scrollToSection("analyzer"));
+  els.heroStartBtn.addEventListener("click", () => scrollToSection("analyzer"));
+  els.emptyToAnalyzeBtn.addEventListener("click", () => scrollToSection("analyzer"));
 
   els.resumeInput.addEventListener("change", () => {
     setSelectedFileUI(els.resumeInput.files[0]);
