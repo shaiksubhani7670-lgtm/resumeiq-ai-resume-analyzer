@@ -40,6 +40,16 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     def index():
         return render_template("index.html")
 
+    @app.route("/favicon.ico")
+    def favicon():
+        svg = (
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+            "<rect width='64' height='64' rx='14' fill='#4f46e5'/>"
+            "<text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' "
+            "fill='white' font-family='sans-serif' font-weight='700' font-size='28'>RQ</text></svg>"
+        )
+        return svg, 200, {"Content-Type": "image/svg+xml"}
+
     @app.route("/api/health", methods=["GET"])
     def health():
         return jsonify({"status": "ok", "service": "ai-resume-analyzer"})
