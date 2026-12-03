@@ -1,0 +1,131 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Skill Gap Explorer — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / SKILL GAP EXPLORER{% endblock %}
+
+{% block subpage_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skills.css') }}" />
+{% endblock %}
+
+{% block head_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">05 / Skill Gap Explorer</span>
+    <h1 class="page-title">Technical Domain <em>Breakdown.</em></h1>
+    <p class="page-subtitle">Inspect matching vs. missing capabilities across languages, frameworks, databases, and developer tools.</p>
+  </div>
+  <a href="/analyze" class="btn btn-ember btn-sm">Analyze New Resume</a>
+</div>
+
+{% if not selected_analysis %}
+  <div class="ve-card empty-state">
+    <h3>No Analysis Available</h3>
+    <p>Run a resume evaluation first to explore domain-level skill gaps and prioritized recommendations.</p>
+    <a href="/analyze" class="btn btn-ember">Open Upload Studio</a>
+  </div>
+{% else %}
+  <div class="skills-toolbar">
+    <div>
+      <span class="mono-label">Inspecting Report</span>
+      <div style="font-weight: 600; color: var(--blush); margin-top: 2px;">
+        #{{ selected_analysis.id }} &mdash; {{ selected_analysis.job_title }} ({{ selected_analysis.overall_score }}%)
+      </div>
+    </div>
+    <select id="skillsAnalysisSelect" class="ve-select" aria-label="Select analysis report">
+      {% for item in analyses %}
+        <option value="{{ item.id }}" {% if item.id == selected_analysis.id %}selected{% endif %}>
+          #{{ item.id }} — {{ item.job_title }} ({{ item.overall_score }}%)
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="skills-explorer-grid">
+    <div class="ve-card">
+      <div class="mono-label">Domain Coverage Chart</div>
+      <h2 class="font-editorial" style="font-size: 1.3rem; margin: 4px 0 14px;">Required vs. Matched by Category</h2>
+      <div style="position: relative; height: 260px;"><canvas id="skillsCategoryChart"></canvas></div>
+    </div>
+
+    <div class="ve-card">
+      <div class="mono-label mono-ember">Gap Summary</div>
+      <h2 class="font-editorial" style="font-size: 1.3rem; margin: 4px 0 14px;">Matched &amp; Missing Skills</h2>
+      <div style="margin-bottom: 16px;">
+        <div class="mono-label" style="margin-bottom: 8px;">Matching ({{ selected_analysis.matching_skills | length }})</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 7px;">
+          {% for sk in selected_analysis.matching_skills %}
+            <span class="skill-tag skill-tag-matched">{{ sk.name }}</span>
+          {% else %}
+            <span style="font-size: 0.84rem; color: var(--muted);">None</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="mono-label mono-ember" style="margin-bottom: 8px;">Missing ({{ selected_analysis.missing_skills | length }})</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 7px;">
+          {% for sk in selected_analysis.missing_skills %}
+            <span class="skill-tag skill-tag-missing">{{ sk.name }}</span>
+          {% else %}
+            <span style="font-size: 0.84rem; color: var(--muted);">No missing required skills.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% set matched_names = selected_analysis.matching_skills | map(attribute='name') | list %}
+  {% set missing_names = selected_analysis.missing_skills | map(attribute='name') | list %}
+  {% set resume_names = selected_analysis.resume_skills | map(attribute='name') | list %}
+
+  {% set domain_map = [
+    ("Programming Languages", ["Programming Languages"]),
+    ("Frameworks", ["Frameworks"]),
+    ("Databases", ["Databases"]),
+    ("Developer Tools, Cloud & Data", ["Tools", "Cloud Platforms", "Data Analysis", "AI & Machine Learning"])
+  ] %}
+
+  <div class="domain-groups-grid">
+    {% for group_title, cats in domain_map %}
+      <div class="ve-card">
+        <div class="domain-card-head">
+          <h3>{{ group_title }}</h3>
+          <span class="mono-label">Domain</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;">
+          {% for cat in cats %}
+            {% for skill_name in taxonomy.get(cat, []) %}
+              {% if skill_name in matched_names %}
+                <span class="skill-tag skill-tag-matched">{{ skill_name }} <small>Matched</small></span>
+              {% elif skill_name in missing_names %}
+                <span class="skill-tag skill-tag-missing">{{ skill_name }} <small>Missing</small></span>
+              {% elif skill_name in resume_names %}
+                <span class="skill-tag skill-tag-extra">{{ skill_name }} <small>Resume</small></span>
+              {% endif %}
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="ve-card">
+    <div class="mono-label mono-ember">Prioritized Action Plan</div>
+    <h2 class="font-editorial" style="font-size: 1.4rem; margin: 4px 0 16px;">Improvement Suggestions</h2>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% for item in selected_analysis.suggestions %}
+        <div style="padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+          <div class="mono-label mono-ember" style="margin-bottom: 4px;">{{ item.priority }} Priority</div>
+          <div style="font-weight: 600; color: var(--blush);">{{ item.title }}</div>
+          <div style="font-size: 0.86rem; color: var(--muted); margin-top: 4px;">{{ item.detail }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script id="skillsPayload" type="application/json">{{ selected_analysis | tojson }}</script>
+{% endif %}
+{% endblock %}

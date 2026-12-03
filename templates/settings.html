@@ -1,0 +1,69 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Settings &amp; Privacy — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / SETTINGS &amp; PRIVACY{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">08 / Settings &amp; Privacy</span>
+    <h1 class="page-title">Preferences &amp; <em>Data Control.</em></h1>
+    <p class="page-subtitle">Manage your analysis preferences, private document retention, and privacy controls.</p>
+  </div>
+</div>
+
+<div class="settings-grid" data-page="settings">
+  <div class="ve-card">
+    <div class="mono-label">User Preferences</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 18px;">Analysis Defaults</h2>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div>
+        <label class="ve-label" for="prefDefaultRole">Default Target Role</label>
+        <input id="prefDefaultRole" type="text" class="ve-input" placeholder="e.g., Software Engineer" />
+      </div>
+      <div>
+        <label class="ve-label" for="prefReportFormat">Preferred Export Format</label>
+        <select id="prefReportFormat" class="ve-select">
+          <option value="pdf">PDF Report</option>
+          <option value="md">Markdown Report</option>
+        </select>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="savePrefsBtn" type="button" class="btn btn-ember btn-sm">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ve-card">
+    <div class="mono-label mono-ember">Privacy &amp; Retention</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 14px;">Document &amp; Data Controls</h2>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight: 600; color: var(--blush); font-size: 0.92rem;">Private Account Isolation</div>
+        <div style="font-size: 0.82rem; color: var(--muted);">Only your authenticated session can view or download your resumes and reports.</div>
+      </div>
+      <span class="mono-label mono-ember">ACTIVE</span>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight: 600; color: var(--blush); font-size: 0.92rem;">Stored Documents &amp; Analyses</div>
+        <div id="settingsCountText" style="font-size: 0.82rem; color: var(--muted);">{{ resumes_count }} resume(s) &middot; {{ analyses_count }} analysis record(s)</div>
+      </div>
+      <a href="/profile" class="btn btn-secondary btn-sm">Manage in Profile</a>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div style="font-weight: 600; color: var(--blush); font-size: 0.92rem;">Clear Analysis History</div>
+        <div style="font-size: 0.82rem; color: var(--muted);">Remove all analysis records associated with your account.</div>
+      </div>
+      <button id="clearAllDataBtn" type="button" class="btn btn-ghost btn-sm" style="border-color: var(--ember-border); color: var(--ember);">
+        Delete All
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

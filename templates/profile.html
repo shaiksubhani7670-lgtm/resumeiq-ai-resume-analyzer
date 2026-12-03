@@ -1,0 +1,114 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Profile — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / USER PROFILE{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">07 / Account Profile</span>
+    <h1 class="page-title">{{ user.full_name }}</h1>
+    <p class="page-subtitle">{{ user.email }} &middot; Member since {{ user.created_at }}</p>
+  </div>
+  <span class="score-pill">{{ analyses | length }} Analyses</span>
+</div>
+
+{% if message %}
+  <div style="margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid rgba(255, 224, 224, 0.35); background: var(--blush-soft); color: var(--blush); font-size: 0.88rem;">
+    {{ message }}
+  </div>
+{% endif %}
+{% if error %}
+  <div style="margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--ember-border); background: var(--ember-soft); color: var(--blush); font-size: 0.88rem;">
+    {{ error }}
+  </div>
+{% endif %}
+
+<div class="settings-grid" data-page="profile">
+  <!-- Update Profile Name -->
+  <div class="ve-card">
+    <div class="mono-label">Account Details</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 16px;">Update Full Name</h2>
+    <form method="POST" action="/profile" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="update_name" />
+      <div>
+        <label class="ve-label" for="profileName">Full Name</label>
+        <input id="profileName" name="full_name" type="text" class="ve-input" value="{{ user.full_name }}" required minlength="2" />
+      </div>
+      <div>
+        <label class="ve-label">Email Address</label>
+        <input type="email" class="ve-input" value="{{ user.email }}" disabled />
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn btn-ember btn-sm">Update Name</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Change Password -->
+  <div class="ve-card">
+    <div class="mono-label mono-ember">Security</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 16px;">Change Password</h2>
+    <form method="POST" action="/profile" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="change_password" />
+      <div>
+        <label class="ve-label" for="current_password">Current Password</label>
+        <input id="current_password" name="current_password" type="password" class="ve-input" required />
+      </div>
+      <div>
+        <label class="ve-label" for="new_password">New Password (Min. 8 Characters)</label>
+        <input id="new_password" name="new_password" type="password" class="ve-input" required minlength="8" />
+      </div>
+      <div>
+        <label class="ve-label" for="confirm_password">Confirm New Password</label>
+        <input id="confirm_password" name="confirm_password" type="password" class="ve-input" required minlength="8" />
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn btn-secondary btn-sm">Update Password</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Uploaded Resumes Management -->
+  <div class="ve-card">
+    <div class="mono-label">Uploaded Resumes ({{ resumes | length }})</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 14px;">Manage Documents</h2>
+    {% if resumes %}
+      <div class="activity-list">
+        {% for res in resumes %}
+          <div class="activity-row" id="resume-row-{{ res.id }}">
+            <div>
+              <div style="font-weight: 600; color: var(--blush); font-size: 0.88rem;">{{ res.original_filename }}</div>
+              <div style="font-size: 0.76rem; color: var(--muted);">{{ res.page_count }} page(s) &middot; {{ res.word_count }} words &middot; {{ res.upload_date }}</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm delete-resume-btn" data-id="{{ res.id }}">Delete</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="font-size: 0.86rem; color: var(--muted);">No uploaded resumes stored yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Recent Analysis History & Delete Account -->
+  <div class="ve-card">
+    <div class="mono-label mono-ember">Danger Zone</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 10px;">Delete Account</h2>
+    <p style="font-size: 0.86rem; color: var(--muted); margin-bottom: 16px;">
+      Permanently removes your account, uploaded resumes, saved analyses, and generated reports. Type <strong style="color: var(--blush);">DELETE</strong> to confirm.
+    </p>
+    <form method="POST" action="/profile" style="display: flex; flex-direction: column; gap: 12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="delete_account" />
+      <input name="confirm_delete" type="text" class="ve-input" placeholder="Type DELETE to confirm" required />
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="deleteAccountBtn" type="submit" class="btn btn-ghost btn-sm" style="border-color: var(--ember-border); color: var(--ember);">
+          Permanently Delete Account
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

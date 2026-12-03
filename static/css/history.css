@@ -1,0 +1,47 @@
+/* ==========================================================================
+   PAGE 5 — ANALYSIS HISTORY (/history)
+   ========================================================================== */
+
+.history-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.history-search-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 1;
+}
+
+.history-search-group .ve-input {
+  max-width: 300px;
+}
+
+.history-search-group .ve-select {
+  max-width: 210px;
+}
+
+.history-editorial-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.timeline-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.timeline-item {
+  padding: 12px 14px;
+  border-left: 2px solid var(--ember);
+  background: var(--void);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}

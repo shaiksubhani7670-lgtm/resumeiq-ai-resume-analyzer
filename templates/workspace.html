@@ -1,0 +1,120 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Workspace — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / WORKSPACE{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">01 / Private Workspace</span>
+    <h1 class="page-title">Welcome back, <em>{{ current_user.full_name }}.</em></h1>
+    <p class="page-subtitle">Start a new evaluation, inspect your saved resumes, or revisit recent job matches.</p>
+  </div>
+  <a href="/analyze" class="btn btn-ember">Start New Analysis</a>
+</div>
+
+<div class="stats-strip">
+  <div class="ve-card">
+    <div class="mono-label">Your Analyses</div>
+    <div class="stat-value">{{ analyses | length }}</div>
+    <div style="font-size: 0.82rem; color: var(--muted);">Private to your account</div>
+  </div>
+  <div class="ve-card">
+    <div class="mono-label">Average Match</div>
+    <div class="stat-value ember">{{ avg_score }}%</div>
+    <div style="font-size: 0.82rem; color: var(--muted);">Across completed runs</div>
+  </div>
+  <div class="ve-card">
+    <div class="mono-label">Saved Resumes</div>
+    <div class="stat-value">{{ resumes | length }}</div>
+    <div style="font-size: 0.82rem; color: var(--muted);">Peak match: {{ best_score }}%</div>
+  </div>
+</div>
+
+<div class="workspace-asymmetric">
+  <div class="workspace-stack">
+    <div class="ve-card">
+      <div class="mono-label mono-ember">Quick Launch</div>
+      <h2 class="font-editorial" style="font-size: 1.6rem; margin: 10px 0 8px;">New Resume Evaluation</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 20px;">
+        Upload a PDF resume or select one you previously saved, then compare it against your target role description.
+      </p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+        <a href="/analyze" class="btn btn-ember btn-sm">Open Upload Studio</a>
+        <a href="/analyze?sample=1" class="btn btn-secondary btn-sm">Try Sample Resume &amp; JD</a>
+      </div>
+    </div>
+
+    <div class="ve-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <div>
+          <div class="mono-label">Recent Analyses</div>
+          <h2 class="font-editorial" style="font-size: 1.4rem; margin-top: 4px;">Latest Evaluations</h2>
+        </div>
+        <a href="/history" class="mono-label mono-ember">View All &rarr;</a>
+      </div>
+
+      {% if analyses %}
+        <div class="activity-list">
+          {% for item in analyses[:5] %}
+            <a href="/results/{{ item.id }}" class="activity-row">
+              <div>
+                <div style="font-weight: 600; color: var(--blush);">{{ item.job_title }}</div>
+                <div style="font-size: 0.78rem; color: var(--muted);">
+                  {{ item.resume_filename }}{% if item.company_name %} &middot; {{ item.company_name }}{% endif %} &middot; {{ item.created_at }}
+                </div>
+              </div>
+              <span class="score-pill">{{ item.overall_score }}%</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding: 28px 12px;">
+          <p style="margin-bottom: 14px;">No resume analyses yet.</p>
+          <a href="/analyze" class="btn btn-secondary btn-sm">Run First Analysis</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="workspace-stack">
+    <div class="ve-card">
+      <div class="mono-label mono-ember">Resume Improvement Activity</div>
+      <h2 class="font-editorial" style="font-size: 1.4rem; margin: 6px 0 14px;">Priority Focus Areas</h2>
+      {% if analyses and analyses[0].suggestions %}
+        <div class="activity-list">
+          {% for tip in analyses[0].suggestions[:3] %}
+            <div style="padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+              <div class="mono-label mono-ember" style="margin-bottom: 4px;">{{ tip.priority }} Priority</div>
+              <div style="font-size: 0.88rem; font-weight: 600; color: var(--blush);">{{ tip.title }}</div>
+              <div style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">{{ tip.detail }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size: 0.88rem; color: var(--muted);">Run an analysis to generate tailored resume improvement priorities.</p>
+      {% endif %}
+    </div>
+
+    <div class="ve-card">
+      <div class="mono-label">Recently Analyzed Job Descriptions</div>
+      <h2 class="font-editorial" style="font-size: 1.4rem; margin: 6px 0 14px;">Saved Targets</h2>
+      {% if jds %}
+        <div class="activity-list">
+          {% for jd in jds[:4] %}
+            <div class="jd-preset-card">
+              <div style="min-width: 0;">
+                <div style="font-weight: 600; font-size: 0.88rem; color: var(--blush); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ jd.job_title }}</div>
+                <div style="font-size: 0.76rem; color: var(--muted);">{{ jd.company_name or 'General' }} &middot; {{ jd.created_at }}</div>
+              </div>
+              <a href="/analyze?from_jd={{ jd.id }}" class="btn btn-ghost btn-sm">Reuse</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size: 0.88rem; color: var(--muted);">Job descriptions from your analyses will appear here.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

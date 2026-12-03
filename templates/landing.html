@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}RESUMEIQ — Your Resume Deserves More Than a First Impression{% endblock %}
+
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}" />
+{% endblock %}
+
+{% block body %}
+<header class="landing-nav-wrap">
+  <nav class="landing-nav" aria-label="Primary Navigation">
+    <a href="/" class="brand-mark">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>RESUMEIQ</span>
+    </a>
+
+    <div class="landing-links">
+      <a href="#platform">Platform</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#features">Features</a>
+    </div>
+
+    <div class="landing-actions">
+      {% if current_user %}
+        <a href="/workspace" class="btn btn-ember btn-sm">Open Workspace</a>
+      {% else %}
+        <a href="/signin" class="btn btn-ghost btn-sm">Sign In</a>
+        <a href="/signup" class="btn btn-ember btn-sm">Get Started</a>
+      {% endif %}
+      <button id="landingMobileBtn" type="button" class="mobile-toggle-btn" aria-label="Toggle Menu">&#9776;</button>
+    </div>
+  </nav>
+
+  <div id="landingMobileDrawer" class="mobile-drawer hidden">
+    <a href="#platform">Platform</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#features">Features</a>
+    {% if current_user %}
+      <a href="/workspace" class="mono-ember">Open Workspace &rarr;</a>
+    {% else %}
+      <a href="/signin">Sign In</a>
+      <a href="/signup" class="mono-ember">Get Started &rarr;</a>
+    {% endif %}
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero-section">
+    <div class="hero-grid">
+      <div class="reveal">
+        <div class="hero-kicker">
+          <span class="ember-pulse" aria-hidden="true"></span>
+          <span class="mono-label">AI Resume Intelligence</span>
+        </div>
+
+        <h1 class="hero-title">
+          Your resume deserves more than a <em>first impression.</em>
+        </h1>
+
+        <p class="hero-subtitle">
+          Understand your strengths, uncover skill gaps and discover how your experience matches the opportunities ahead.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="{% if current_user %}/analyze{% else %}/signup{% endif %}" class="btn btn-ember">Analyze My Resume</a>
+          <a href="#platform" class="btn btn-secondary">Explore Platform</a>
+        </div>
+
+        <div class="hero-meta-row">
+          <div class="hero-meta-item">
+            <strong>Role Alignment</strong>
+            <span>Objective match breakdown</span>
+          </div>
+          <div class="hero-meta-item">
+            <strong>Skill Gaps</strong>
+            <span>Clear missing requirements</span>
+          </div>
+          <div class="hero-meta-item">
+            <strong>Private Workspace</strong>
+            <span>Your documents stay yours</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Abstract Document Visual -->
+      <div class="doc-artifact reveal" aria-label="Resume Alignment Overview">
+        <div class="doc-artifact-header">
+          <span class="mono-label">ALIGNMENT // PREVIEW</span>
+          <span class="mono-label mono-ember">CAREER INSIGHT</span>
+        </div>
+
+        <div class="doc-score-callout">
+          <div>
+            <div class="mono-label">Role Alignment</div>
+            <div class="doc-score-num">84%</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="mono-label">Skill Coverage</div>
+            <div style="font-family: var(--font-mono); color: var(--blush); font-size: 1.15rem;">11 / 13</div>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width: 84%;"></div>
+        </div>
+
+        <div class="doc-lines" aria-hidden="true">
+          <div class="doc-line" style="width: 92%;"></div>
+          <div class="doc-line accent" style="width: 74%;"></div>
+          <div class="doc-line" style="width: 85%;"></div>
+          <div class="doc-line" style="width: 60%;"></div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px;">
+          <span class="skill-tag skill-tag-matched">Matched Strengths</span>
+          <span class="skill-tag skill-tag-matched">Key Qualifications</span>
+          <span class="skill-tag skill-tag-missing">Priority Gaps</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="editorial-section">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="mono-label mono-ember">01 / How It Works</span>
+        <h2 class="section-title">Three deliberate steps from resume upload to <em>actionable clarity.</em></h2>
+      </div>
+
+      <div class="steps-grid">
+        <div class="ve-card step-card">
+          <span class="step-index">STEP 01</span>
+          <h3>Upload Your Resume</h3>
+          <p>Drop in your PDF resume to review extracted sections including summary, experience, projects, education, and skills.</p>
+        </div>
+        <div class="ve-card step-card">
+          <span class="step-index">STEP 02</span>
+          <h3>Add the Target Role</h3>
+          <p>Paste the job title, company, and full job description so RESUMEIQ can evaluate role requirements and key terminology.</p>
+        </div>
+        <div class="ve-card step-card">
+          <span class="step-index">STEP 03</span>
+          <h3>Review &amp; Improve</h3>
+          <p>Inspect your alignment score, missing skills, keyword coverage, and prioritized recommendations—then export a PDF report.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVERYTHING YOU NEED TO UNDERSTAND YOUR RESUME -->
+  <section id="platform" class="editorial-section">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="mono-label mono-ember">02 / Platform Capabilities</span>
+        <h2 class="section-title">Everything you need to <em>understand your resume</em></h2>
+      </div>
+
+      <div class="features-grid" id="features">
+        <div class="ve-card feature-card">
+          <h3>Resume Analysis</h3>
+          <p>Structured extraction of your contact details, summary, experience, projects, education, and certifications from uploaded PDFs.</p>
+        </div>
+        <div class="ve-card feature-card">
+          <h3>Job Description Matching</h3>
+          <p>Transparent alignment scoring across text similarity, skill coverage, and keyword representation for every target posting.</p>
+        </div>
+        <div class="ve-card feature-card">
+          <h3>Skill Gap Identification</h3>
+          <p>Clear separation of matching skills, missing job requirements, and additional strengths you bring beyond the core role.</p>
+        </div>
+        <div class="ve-card feature-card">
+          <h3>Keyword Analysis</h3>
+          <p>Side-by-side comparison of high-importance terms from the job description against the phrasing in your resume.</p>
+        </div>
+        <div class="ve-card feature-card" style="grid-column: 1 / -1;">
+          <h3>Resume Improvement Recommendations</h3>
+          <p>Evidence-based, prioritized guidance grouped into high, medium, and low priority edits—never fabricating experience or inflating claims.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT PREVIEW -->
+  <section class="editorial-section">
+    <div class="section-container preview-split">
+      <div>
+        <span class="mono-label mono-ember">03 / Product Preview</span>
+        <h2 class="section-title" style="margin-bottom: 16px;">Transparent scoring. <em>Zero guesswork.</em></h2>
+        <p style="color: var(--muted); font-size: 0.96rem; margin-bottom: 24px;">
+          Every score combines skill coverage, keyword coverage, and overall text similarity so you can see exactly why a resume matches—and what to refine next.
+        </p>
+        <a href="{% if current_user %}/analyze{% else %}/signup{% endif %}" class="btn btn-secondary">Create Free Account</a>
+      </div>
+
+      <div class="preview-terminal" aria-label="Alignment Breakdown Preview">
+        <div class="preview-row"><span class="mono-label">SKILL COVERAGE</span><span>45% weight &middot; Matched vs. required skills</span></div>
+        <div class="preview-row"><span class="mono-label">KEYWORD COVERAGE</span><span>30% weight &middot; Key role phrases present</span></div>
+        <div class="preview-row"><span class="mono-label">TEXT SIMILARITY</span><span>25% weight &middot; Overall contextual overlap</span></div>
+        <div class="preview-row"><span class="mono-label">REPORTS</span><span class="mono-ember">Downloadable PDF summary</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY & SECURITY -->
+  <section class="editorial-section">
+    <div class="section-container">
+      <div class="section-header">
+        <span class="mono-label mono-ember">04 / Privacy &amp; Security</span>
+        <h2 class="section-title">Your career documents stay <em>strictly private.</em></h2>
+      </div>
+
+      <div class="privacy-grid">
+        <div class="ve-card">
+          <span class="step-index">ACCOUNT ISOLATION</span>
+          <p style="font-size: 0.9rem; color: var(--body);">Every uploaded resume, job description, analysis, and report is accessible only inside your signed-in account.</p>
+        </div>
+        <div class="ve-card">
+          <span class="step-index">PRIVATE STORAGE</span>
+          <p style="font-size: 0.9rem; color: var(--body);">Uploaded PDFs are never exposed publicly and are protected behind authenticated session checks.</p>
+        </div>
+        <div class="ve-card">
+          <span class="step-index">FULL CONTROL</span>
+          <p style="font-size: 0.9rem; color: var(--body);">Delete individual resumes, remove analysis records, or permanently delete your account from your Profile anytime.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="editorial-section">
+    <div class="section-container">
+      <div class="final-cta-box">
+        <h2>Ready to strengthen your <em>next application?</em></h2>
+        <p>Create your private RESUMEIQ account, upload your resume, and get an honest breakdown in seconds.</p>
+        <a href="{% if current_user %}/analyze{% else %}/signup{% endif %}" class="btn btn-ember">Get Started</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ve-footer">
+  <div class="ve-footer-inner">
+    <div class="brand-mark">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>RESUMEIQ</span>
+    </div>
+    <div class="ve-footer-links">
+      <a href="#platform">Platform</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#features">Features</a>
+      {% if current_user %}
+        <a href="/workspace">Workspace</a>
+      {% else %}
+        <a href="/signin">Sign In</a>
+        <a href="/signup">Sign Up</a>
+      {% endif %}
+    </div>
+  </div>
+</footer>
+{% endblock %}

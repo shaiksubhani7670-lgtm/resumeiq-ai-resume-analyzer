@@ -1,0 +1,86 @@
+/* ==========================================================================
+   RESPONSIVE LAYOUTS (DESKTOP / TABLET / MOBILE)
+   ========================================================================== */
+
+@media (max-width: 1080px) {
+  .hero-grid,
+  .workspace-asymmetric,
+  .studio-grid,
+  .results-charts-grid,
+  .insights-split,
+  .history-editorial-grid,
+  .preview-split {
+    grid-template-columns: 1fr;
+  }
+
+  .skills-trio,
+  .steps-grid,
+  .privacy-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .landing-links,
+  .landing-actions .btn-ghost {
+    display: none;
+  }
+
+  .mobile-toggle-btn {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .side-rail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+  }
+
+  .side-rail.open {
+    transform: translateX(0);
+  }
+
+  .compact-topbar {
+    padding: 14px 18px;
+  }
+
+  .page-content {
+    padding: 24px 18px 48px;
+  }
+
+  .stats-strip,
+  .results-submetrics,
+  .skills-trio,
+  .features-grid,
+  .domain-groups-grid,
+  .skills-explorer-grid,
+  .settings-grid,
+  .steps-grid,
+  .privacy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .results-hero-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .studio-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-section {
+    padding: 112px 18px 64px;
+  }
+
+  .editorial-section {
+    padding: 64px 18px;
+  }
+
+  .topbar-actions .btn-ghost {
+    display: none;
+  }
+}

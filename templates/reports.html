@@ -1,0 +1,58 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Reports — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / REPORTS{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">06 / Downloadable Reports</span>
+    <h1 class="page-title">Evaluation <em>Reports.</em></h1>
+    <p class="page-subtitle">Download formatted PDF or Markdown summaries for any of your completed resume analyses.</p>
+  </div>
+  <a href="/analyze" class="btn btn-ember btn-sm">New Analysis</a>
+</div>
+
+{% if not analyses %}
+  <div class="ve-card empty-state">
+    <h3>No Reports Available</h3>
+    <p>Complete a resume evaluation to generate downloadable PDF and Markdown reports.</p>
+    <a href="/analyze" class="btn btn-ember">Open Upload Studio</a>
+  </div>
+{% else %}
+  <div class="ve-card">
+    <div class="table-wrap">
+      <table class="ve-table">
+        <thead>
+          <tr>
+            <th>Role &amp; Company</th>
+            <th>Resume File</th>
+            <th>Match %</th>
+            <th>Analyzed Date</th>
+            <th>Download</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in analyses %}
+            <tr>
+              <td>
+                <strong style="color: var(--blush);">{{ item.job_title }}</strong>
+                {% if item.company_name %}<div style="font-size: 0.78rem; color: var(--muted);">{{ item.company_name }}</div>{% endif %}
+              </td>
+              <td>{{ item.resume_filename }}</td>
+              <td><span class="score-pill">{{ item.overall_score }}%</span></td>
+              <td style="color: var(--muted); font-size: 0.8rem;">{{ item.created_at }}</td>
+              <td>
+                <div style="display: flex; gap: 8px;">
+                  <a href="/api/analyses/{{ item.id }}/report?format=pdf" class="btn btn-ember btn-sm">PDF</a>
+                  <a href="/api/analyses/{{ item.id }}/report?format=md" class="btn btn-secondary btn-sm">Markdown</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

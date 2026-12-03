@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — RESUMEIQ{% endblock %}
+
+{% block body %}
+<main style="min-height: 100vh; display: grid; place-items: center; padding: 32px 18px;">
+  <div style="width: 100%; max-width: 460px;">
+    <div style="text-align: center; margin-bottom: 28px;">
+      <a href="/" class="brand-mark" style="display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.14em; color: var(--blush);">
+        <span style="width: 10px; height: 10px; background: var(--ember); border-radius: 2px; transform: rotate(45deg); display: inline-block;"></span>
+        <span>RESUMEIQ</span>
+      </a>
+      <h1 class="font-editorial" style="font-size: 2.3rem; margin-top: 18px;">Create your <em>account</em></h1>
+      <p style="color: var(--muted); font-size: 0.92rem; margin-top: 6px;">Start building a stronger resume for your next opportunity.</p>
+    </div>
+
+    <div class="ve-card" style="padding: 28px;">
+      {% if error %}
+        <div role="alert" style="margin-bottom: 18px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--ember-border); background: var(--ember-soft); color: var(--blush); font-size: 0.86rem;">
+          {{ error }}
+        </div>
+      {% endif %}
+
+      <form id="signupForm" method="POST" action="/signup" style="display: flex; flex-direction: column; gap: 16px;" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div>
+          <label class="ve-label" for="full_name">Full Name</label>
+          <input id="full_name" name="full_name" type="text" class="ve-input" placeholder="e.g., Arjun Mehta" value="{{ (form_data or {}).get('full_name', '') }}" required minlength="2" />
+        </div>
+
+        <div>
+          <label class="ve-label" for="email">Email Address</label>
+          <input id="email" name="email" type="email" class="ve-input" placeholder="you@example.com" value="{{ (form_data or {}).get('email', '') }}" required />
+        </div>
+
+        <div>
+          <label class="ve-label" for="password">Password (Min. 8 Characters)</label>
+          <div style="position: relative;">
+            <input id="password" name="password" type="password" class="ve-input" placeholder="Create a strong password" required minlength="8" style="padding-right: 68px;" />
+            <button type="button" class="toggle-pw-btn" data-target="password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; cursor: pointer;">SHOW</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="ve-label" for="confirm_password">Confirm Password</label>
+          <div style="position: relative;">
+            <input id="confirm_password" name="confirm_password" type="password" class="ve-input" placeholder="Re-enter your password" required minlength="8" style="padding-right: 68px;" />
+            <button type="button" class="toggle-pw-btn" data-target="confirm_password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; cursor: pointer;">SHOW</button>
+          </div>
+        </div>
+
+        <button id="signupSubmitBtn" type="submit" class="btn btn-ember" style="width: 100%; margin-top: 6px;">Create Account</button>
+      </form>
+
+      <div style="text-align: center; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--muted);">
+        Already have an account? <a href="/signin" style="color: var(--ember); font-weight: 600;">Sign In</a>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Analysis History — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / ANALYSIS HISTORY{% endblock %}
+
+{% block subpage_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/history.css') }}" />
+{% endblock %}
+
+{% block head_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">04 / Analysis History</span>
+    <h1 class="page-title">Saved Resume <em>Evaluations.</em></h1>
+    <p class="page-subtitle">Search, filter, reopen full match reports, or delete evaluations from your account.</p>
+  </div>
+  <a href="/analyze" class="btn btn-ember btn-sm">New Analysis</a>
+</div>
+
+{% if not analyses %}
+  <div class="ve-card empty-state">
+    <h3>No Saved Analyses</h3>
+    <p>Run your first resume comparison in the Upload Studio to build a searchable history.</p>
+    <a href="/analyze" class="btn btn-ember">Open Upload Studio</a>
+  </div>
+{% else %}
+  <div class="history-editorial-grid">
+    <div class="ve-card">
+      <div class="mono-label">Score Progression</div>
+      <h2 class="font-editorial" style="font-size: 1.3rem; margin: 4px 0 14px;">Match Trend Across Runs</h2>
+      <div style="position: relative; height: 240px;"><canvas id="historyTrendChart"></canvas></div>
+    </div>
+
+    <div class="ve-card">
+      <div class="mono-label mono-ember">Recent Activity</div>
+      <h2 class="font-editorial" style="font-size: 1.3rem; margin: 4px 0 14px;">Latest Evaluations</h2>
+      <div class="timeline-feed">
+        {% for item in analyses[:4] %}
+          <div class="timeline-item">
+            <div style="display: flex; justify-content: space-between; gap: 8px;">
+              <strong style="color: var(--blush); font-size: 0.88rem;">{{ item.job_title }}</strong>
+              <span class="mono-label mono-ember">{{ item.overall_score }}%</span>
+            </div>
+            <div style="font-size: 0.76rem; color: var(--muted); margin-top: 2px;">{{ item.resume_filename }} &middot; {{ item.created_at }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="ve-card" data-page="history">
+    <div class="history-controls">
+      <div class="history-search-group">
+        <input id="historySearchInput" type="search" class="ve-input" placeholder="Search job title, company, or PDF..." />
+        <select id="historyMinScore" class="ve-select">
+          <option value="0">All Scores (0%+)</option>
+          <option value="50">50%+ Match</option>
+          <option value="70">70%+ Strong Fit</option>
+        </select>
+      </div>
+      <span id="historyCountLabel" class="mono-label">{{ analyses | length }} record(s)</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="ve-table" id="historyTable">
+        <thead>
+          <tr>
+            <th>Job Title &amp; Company</th>
+            <th>Resume File</th>
+            <th>Match %</th>
+            <th>Skills %</th>
+            <th>Text %</th>
+            <th>Analyzed Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          {% for item in analyses %}
+            <tr data-id="{{ item.id }}" data-score="{{ item.overall_score }}" data-search="{{ (item.job_title ~ ' ' ~ item.company_name ~ ' ' ~ item.resume_filename) | lower }}">
+              <td>
+                <strong style="color: var(--blush);">{{ item.job_title }}</strong>
+                {% if item.company_name %}<div style="font-size: 0.78rem; color: var(--muted);">{{ item.company_name }}</div>{% endif %}
+              </td>
+              <td>{{ item.resume_filename }}</td>
+              <td><span class="score-pill">{{ item.overall_score }}%</span></td>
+              <td>{{ item.skill_coverage }}%</td>
+              <td>{{ item.text_similarity }}%</td>
+              <td style="color: var(--muted); font-size: 0.8rem;">{{ item.created_at }}</td>
+              <td>
+                <div style="display: flex; gap: 8px;">
+                  <a href="/results/{{ item.id }}" class="btn btn-secondary btn-sm">View Report</a>
+                  <button type="button" class="btn btn-ghost btn-sm delete-history-btn" data-id="{{ item.id }}">Delete</button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script id="historyPayload" type="application/json">{{ analyses | tojson }}</script>
+{% endif %}
+{% endblock %}

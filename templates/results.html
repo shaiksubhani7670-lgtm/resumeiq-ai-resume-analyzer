@@ -1,0 +1,238 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}Analysis Results — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / ANALYSIS RESULTS{% endblock %}
+
+{% block subpage_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/results.css') }}" />
+{% endblock %}
+
+{% block head_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block app_content %}
+{% if not analysis %}
+  <div class="ve-card empty-state">
+    <h3>No Analysis Report Found</h3>
+    <p>Upload a PDF resume and job description in the Upload Studio to generate a detailed match report.</p>
+    <a href="/analyze" class="btn btn-ember">Open Upload Studio</a>
+  </div>
+{% else %}
+  <div class="page-header">
+    <div>
+      <span class="mono-label mono-ember">03 / Evaluation Report #{{ analysis.id }}</span>
+      <h1 class="page-title">{{ analysis.job_title }}{% if analysis.company_name %} &mdash; <em>{{ analysis.company_name }}</em>{% endif %}</h1>
+      <p class="page-subtitle">Resume: {{ analysis.resume_filename }} ({{ analysis.resume_page_count }} page(s), {{ analysis.resume_word_count }} words) &middot; {{ analysis.created_at }}</p>
+    </div>
+    <!-- SECTION 9: DOWNLOAD REPORT -->
+    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+      <a href="/api/analyses/{{ analysis.id }}/report?format=pdf" class="btn btn-ember btn-sm" id="downloadPdfBtn">Download PDF Report</a>
+      <a href="/api/analyses/{{ analysis.id }}/report?format=md" class="btn btn-secondary btn-sm">Download Markdown</a>
+      <a href="/skills?analysis_id={{ analysis.id }}" class="btn btn-ghost btn-sm">Skill Explorer</a>
+    </div>
+  </div>
+
+  <!-- SECTION 1: OVERALL MATCH -->
+  <div class="ve-card results-hero-card">
+    <div>
+      <div class="mono-label">Overall Match Score</div>
+      <div class="big-match-score">{{ analysis.overall_score }}%</div>
+      <p style="font-size: 0.92rem; color: var(--body); margin-top: 10px; max-width: 580px;">
+        Calculated using <strong style="color: var(--blush);">{{ analysis.score_formula }}</strong>.
+        This score measures alignment between your uploaded text and the job description; it is not an official ATS score and does not guarantee interview selection.
+      </p>
+      <div class="progress-track" style="margin-top: 16px; max-width: 480px;">
+        <div class="progress-fill" style="width: {{ analysis.overall_score }}%;"></div>
+      </div>
+    </div>
+
+    <div style="min-width: 220px;">
+      <div class="mono-label" style="margin-bottom: 8px;">Alignment Verdict</div>
+      <div style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--blush);">
+        {% if analysis.overall_score >= 75 %}Strong Alignment
+        {% elif analysis.overall_score >= 55 %}Moderate Alignment
+        {% else %}Targeted Edits Recommended{% endif %}
+      </div>
+      <div style="font-size: 0.8rem; color: var(--muted); margin-top: 6px;">
+        {{ analysis.matching_skills | length }} of {{ analysis.jd_skills | length }} required skills matched
+      </div>
+    </div>
+  </div>
+
+  <div class="results-submetrics">
+    <div class="ve-card">
+      <div class="mono-label">Skill Coverage</div>
+      <div class="stat-value ember">{{ analysis.skill_coverage }}%</div>
+      <div style="font-size: 0.82rem; color: var(--muted);">{{ analysis.matching_skills | length }} matched / {{ analysis.jd_skills | length }} listed</div>
+    </div>
+    <div class="ve-card">
+      <div class="mono-label">Keyword Coverage</div>
+      <div class="stat-value">{{ analysis.keyword_coverage }}%</div>
+      <div style="font-size: 0.82rem; color: var(--muted);">{{ analysis.matched_keywords | length }} of {{ analysis.top_keywords | length }} key terms represented</div>
+    </div>
+    <div class="ve-card">
+      <div class="mono-label">Text Similarity</div>
+      <div class="stat-value">{{ analysis.text_similarity }}%</div>
+      <div style="font-size: 0.82rem; color: var(--muted);">Overall phrasing overlap</div>
+    </div>
+  </div>
+
+  <!-- SECTION 2, 3, 4: MATCHING, MISSING, ADDITIONAL SKILLS -->
+  <div class="skills-trio">
+    <div class="ve-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="mono-label">Matching Skills</span>
+        <span class="mono-label" style="color: var(--blush);">{{ analysis.matching_skills | length }}</span>
+      </div>
+      <div class="chip-flow">
+        {% for sk in analysis.matching_skills %}
+          <span class="skill-tag skill-tag-matched">{{ sk.name }} <small>{{ sk.category }}</small></span>
+        {% else %}
+          <span style="font-size: 0.84rem; color: var(--muted);">No matching skills detected.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ve-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="mono-label mono-ember">Missing Skills</span>
+        <span class="mono-label mono-ember">{{ analysis.missing_skills | length }}</span>
+      </div>
+      <div class="chip-flow">
+        {% for sk in analysis.missing_skills %}
+          <span class="skill-tag skill-tag-missing">{{ sk.name }} <small>{{ sk.category }}</small></span>
+        {% else %}
+          <span style="font-size: 0.84rem; color: var(--muted);">All identified posting skills appear in your resume.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ve-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="mono-label">Additional Skills</span>
+        <span class="mono-label">{{ analysis.additional_skills | length }}</span>
+      </div>
+      <div class="chip-flow">
+        {% for sk in analysis.additional_skills %}
+          <span class="skill-tag skill-tag-extra">{{ sk.name }} <small>{{ sk.category }}</small></span>
+        {% else %}
+          <span style="font-size: 0.84rem; color: var(--muted);">No additional skills beyond the posting.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: KEYWORD ANALYSIS -->
+  <div class="results-charts-grid">
+    <div class="ve-card">
+      <div class="mono-label">Score Composition</div>
+      <h2 class="font-editorial" style="font-size: 1.25rem; margin: 4px 0 14px;">Match vs. Gap</h2>
+      <div class="chart-box"><canvas id="resultsScoreChart"></canvas></div>
+    </div>
+    <div class="ve-card">
+      <div class="mono-label">Keyword Analysis</div>
+      <h2 class="font-editorial" style="font-size: 1.25rem; margin: 4px 0 14px;">Important Job-Posting Terms</h2>
+      <div class="chart-box"><canvas id="resultsKeywordChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="ve-card" style="margin-bottom: 24px;">
+    <div class="mono-label">Matched vs. Missing Keywords</div>
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 14px;">
+      <div>
+        <div class="mono-label" style="margin-bottom: 8px;">Matched Keywords ({{ analysis.matched_keywords | length }})</div>
+        <div class="chip-flow" style="margin-top: 0;">
+          {% for kw in analysis.matched_keywords %}
+            <span class="skill-tag skill-tag-matched">{{ kw }}</span>
+          {% else %}
+            <span style="font-size: 0.84rem; color: var(--muted);">None</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="mono-label mono-ember" style="margin-bottom: 8px;">Missing Keywords ({{ analysis.missing_keywords | length }})</div>
+        <div class="chip-flow" style="margin-top: 0;">
+          {% for kw in analysis.missing_keywords %}
+            <span class="skill-tag skill-tag-missing">{{ kw }}</span>
+          {% else %}
+            <span style="font-size: 0.84rem; color: var(--muted);">None</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 & 7: RESUME STRENGTHS & IMPROVEMENT RECOMMENDATIONS -->
+  <div class="insights-split">
+    <div class="ve-card">
+      <div class="mono-label">Resume Strengths</div>
+      <h2 class="font-editorial" style="font-size: 1.35rem; margin-top: 4px;">Observed Highlights</h2>
+      <div class="strengths-list">
+        {% for strength in analysis.strengths %}
+          <div class="strength-row">{{ strength }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ve-card">
+      <div class="mono-label mono-ember">Improvement Recommendations</div>
+      <h2 class="font-editorial" style="font-size: 1.35rem; margin-top: 4px; margin-bottom: 14px;">Prioritized Next Steps</h2>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for item in analysis.suggestions %}
+          <div class="rec-item">
+            <div class="rec-head">
+              <span class="priority-badge {% if item.priority == 'High' %}priority-high{% elif item.priority == 'Medium' %}priority-medium{% endif %}">{{ item.priority }}</span>
+              <span style="font-weight: 600; color: var(--blush); font-size: 0.92rem;">{{ item.title }}</span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--muted);">{{ item.detail }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: EXTRACTED RESUME INFORMATION -->
+  {% set sec = analysis.extracted_sections or {} %}
+  <div class="ve-card" style="margin-top: 24px;">
+    <div class="mono-label">Section 8 / Extracted Resume Information</div>
+    <h2 class="font-editorial" style="font-size: 1.35rem; margin: 4px 0 16px;">Recognized Document Content</h2>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px;">
+      <div style="padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label">Candidate Name</div>
+        <div style="color: var(--blush); font-weight: 600; margin-top: 4px;">{{ sec.candidate_name or 'Not identified' }}</div>
+      </div>
+      <div style="padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label">Email</div>
+        <div style="color: var(--blush); font-weight: 600; margin-top: 4px;">{{ sec.email or 'Not identified' }}</div>
+      </div>
+      <div style="padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label">Phone</div>
+        <div style="color: var(--blush); font-weight: 600; margin-top: 4px;">{{ sec.phone or 'Not identified' }}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+      <div style="padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label mono-ember">Education</div>
+        <pre style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.84rem; color: var(--body); margin-top: 8px;">{{ sec.education or 'No Education section detected.' }}</pre>
+      </div>
+      <div style="padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label mono-ember">Experience</div>
+        <pre style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.84rem; color: var(--body); margin-top: 8px;">{{ sec.experience or 'No Experience section detected.' }}</pre>
+      </div>
+      <div style="padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label mono-ember">Projects</div>
+        <pre style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.84rem; color: var(--body); margin-top: 8px;">{{ sec.projects or 'No Projects section detected.' }}</pre>
+      </div>
+      <div style="padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--void);">
+        <div class="mono-label mono-ember">Certifications</div>
+        <pre style="white-space: pre-wrap; font-family: var(--font-sans); font-size: 0.84rem; color: var(--body); margin-top: 8px;">{{ sec.certifications or 'No Certifications section detected.' }}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script id="resultsPayload" type="application/json">{{ analysis | tojson }}</script>
+{% endif %}
+{% endblock %}

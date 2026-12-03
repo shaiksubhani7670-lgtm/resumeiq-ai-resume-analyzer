@@ -1,0 +1,100 @@
+{% extends "partials/app_shell.html" %}
+
+{% block title %}New Analysis — RESUMEIQ{% endblock %}
+{% block topbar_kicker %}RESUMEIQ / UPLOAD STUDIO{% endblock %}
+
+{% block subpage_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/analyze.css') }}" />
+{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+  <div>
+    <span class="mono-label mono-ember">02 / Resume Upload Studio</span>
+    <h1 class="page-title">Document &amp; Role <em>Alignment.</em></h1>
+    <p class="page-subtitle">Upload your PDF resume on the left, paste the target job description on the right, and run your match evaluation.</p>
+  </div>
+  <button id="loadSampleBtn" type="button" class="btn btn-secondary btn-sm">Use Sample Resume &amp; JD</button>
+</div>
+
+<form id="analyzeForm" data-page="analyze" novalidate>
+  <div class="studio-grid">
+    <!-- Left Column: PDF Upload + Saved Resume Selector + Preview -->
+    <div class="studio-col">
+      <div class="ve-card">
+        <div class="mono-label" style="margin-bottom: 12px;">01 / PDF Resume Document</div>
+
+        <div id="dropZone" class="upload-zone" tabindex="0" role="button" aria-label="Upload PDF Resume">
+          <input id="resumeInput" name="resume" type="file" accept=".pdf,application/pdf" class="file-input-overlay" />
+          <div class="upload-icon-box" aria-hidden="true">&#8679;</div>
+          <div id="dropZoneTitle" style="font-weight: 600; color: var(--blush); font-size: 0.98rem;">
+            Drag &amp; drop your PDF resume here
+          </div>
+          <div id="dropZoneMeta" style="font-size: 0.82rem; color: var(--muted); margin-top: 6px;">
+            Maximum 5 MB &middot; Unlocked PDFs with selectable text
+          </div>
+          <div style="margin-top: 16px;">
+            <span class="btn btn-secondary btn-sm">Browse PDF File</span>
+          </div>
+        </div>
+
+        {% if saved_resumes %}
+          <div style="margin-top: 16px;">
+            <label class="ve-label" for="savedResumeSelect">Or Reuse a Saved Resume</label>
+            <select id="savedResumeSelect" class="ve-select">
+              <option value="">Upload a new PDF above</option>
+              {% for r in saved_resumes %}
+                <option value="{{ r.id }}">{{ r.original_filename }} ({{ r.word_count }} words &middot; {{ r.upload_date }})</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <div id="fileDetailsBar" class="file-meta-bar hidden" style="margin-top: 14px;">
+          <span id="fileDetailsText">sample_resume.pdf</span>
+          <button id="clearFileBtn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+      </div>
+
+      <div class="ve-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <span class="mono-label">Extracted Resume Preview</span>
+          <span id="previewMetaBadge" class="mono-label mono-ember">Awaiting PDF</span>
+        </div>
+        <div id="resumePreviewPane" class="resume-preview-pane">Upload a PDF resume or click "Use Sample Resume &amp; JD" to inspect extracted text here before running the analysis.</div>
+      </div>
+    </div>
+
+    <!-- Right Column: Job Description Editor -->
+    <div class="studio-col">
+      <div class="ve-card studio-form">
+        <div class="mono-label">02 / Target Opportunity</div>
+
+        <div class="studio-row-2">
+          <div>
+            <label class="ve-label" for="jobTitleInput">Job Title</label>
+            <input id="jobTitleInput" name="job_title" type="text" class="ve-input" placeholder="e.g., AI / ML Engineer" required />
+          </div>
+          <div>
+            <label class="ve-label" for="companyInput">Company Name</label>
+            <input id="companyInput" name="company_name" type="text" class="ve-input" placeholder="e.g., NovaTech Labs" />
+          </div>
+        </div>
+
+        <div>
+          <div class="label-flex">
+            <label class="ve-label" for="jdInput" style="margin-bottom: 0;">Job Description Editor</label>
+            <span id="jdWordCounter" class="mono-label">0 words</span>
+          </div>
+          <textarea id="jdInput" name="job_description" rows="13" class="ve-textarea" placeholder="Paste the full job description, required skills, and responsibilities here..." required></textarea>
+        </div>
+
+        <div class="studio-actions">
+          <button id="resetFormBtn" type="button" class="btn btn-ghost">Reset Form</button>
+          <button id="analyzeSubmitBtn" type="submit" class="btn btn-ember">Analyze Resume</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

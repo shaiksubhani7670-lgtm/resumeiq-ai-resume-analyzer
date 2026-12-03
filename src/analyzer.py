@@ -1,4 +1,4 @@
-"""NLP similarity engine, skill gap analyzer, and improvement recommender."""
+"""Job description analysis, TF-IDF matching, and evidence-based recommendation engine."""
 
 import re
 from typing import Any
@@ -7,15 +7,22 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from config import Config
+from src.pdf_extractor import extract_resume_sections
 from src.skill_extractor import extract_skills
 
-SECTION_PATTERNS: dict[str, tuple[str, ...]] = {
-    "Summary / Profile": ("summary", "objective", "profile", "about me"),
-    "Skills": ("skills", "technical skills", "technologies", "competencies"),
-    "Experience": ("experience", "employment", "internship", "work history"),
-    "Projects": ("projects", "academic projects", "personal projects"),
-    "Education": ("education", "b.tech", "bachelor", "university", "college", "degree"),
-}
+PREFERRED_MARKERS = re.compile(
+    r"(?:preferred\s+skills|preferred\s+qualifications|nice\s+to\s+have|bonus\s+skills|good\s+to\s+have)",
+    re.IGNORECASE,
+)
+EXP_REQ_RE = re.compile(
+    r"\b(?:\d+\+?\s*(?:to\s*\d+\s*)?years?(?:\s+of)?\s+experience|entry[- ]level|fresher|intern(?:ship)?|0[-–]\d+\s*years?)\b",
+    re.IGNORECASE,
+)
+QUAL_RE = re.compile(
+    r"\b(?:b\.?tech|b\.?e\.?|bachelor'?s|master'?s|m\.?tech|computer science|engineering|degree)\b",
+    re.IGNORECASE,
+)
 
 ACTION_VERBS: tuple[str, ...] = (
     "developed", "built", "designed", "implemented", "engineered", "deployed",
@@ -33,15 +40,43 @@ def _preprocess_for_tfidf(text: str) -> str:
     return cleaned.strip().lower()
 
 
+def analyze_job_description(jd_text: str) -> dict[str, Any]:
+    """Extract required vs preferred skills, experience requirements, and qualifications from JD."""
+    split_match = PREFERRED_MARKERS.search(jd_text)
+    if split_match:
+        required_part = jd_text[: split_match.start()]
+        preferred_part = jd_text[split_match.start() :]
+        required_skills = extract_skills(required_part)
+        req_names = {s["name"] for s in required_skills}
+        preferred_skills = [s for s in extract_skills(preferred_part) if s["name"] not in req_names]
+    else:
+        required_skills = extract_skills(jd_text)
+        preferred_skills = []
+
+    all_jd_skills = required_skills + [
+        s for s in preferred_skills if s["name"] not in {r["name"] for r in required_skills}
+    ]
+    exp_matches = sorted({m.group(0).strip() for m in EXP_REQ_RE.finditer(jd_text)})
+    qual_matches = sorted({m.group(0).strip() for m in QUAL_RE.finditer(jd_text)})
+
+    return {
+        "required_skills": required_skills,
+        "preferred_skills": preferred_skills,
+        "all_skills": all_jd_skills,
+        "experience_requirements": exp_matches,
+        "qualifications": qual_matches,
+    }
+
+
 def compute_tfidf_metrics(
     resume_text: str, jd_text: str, top_n: int = 12
-) -> tuple[float, list[dict[str, Any]]]:
-    """Compute TF-IDF cosine similarity and top JD keyword comparison."""
+) -> tuple[float, float, list[dict[str, Any]]]:
+    """Compute TF-IDF cosine similarity and keyword coverage across top JD terms."""
     norm_resume = _preprocess_for_tfidf(resume_text)
     norm_jd = _preprocess_for_tfidf(jd_text)
 
     if not norm_resume or not norm_jd:
-        return 0.0, []
+        return 0.0, 0.0, []
 
     vectorizer = TfidfVectorizer(
         stop_words="english",
@@ -53,10 +88,10 @@ def compute_tfidf_metrics(
     try:
         tfidf_matrix = vectorizer.fit_transform([norm_resume, norm_jd])
     except ValueError:
-        return 0.0, []
+        return 0.0, 0.0, []
 
     similarity = float(cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:2])[0][0])
-    similarity_pct = round(max(0.0, min(100.0, similarity * 100.0)), 1)
+    text_similarity = round(max(0.0, min(100.0, similarity * 100.0)), 1)
 
     feature_names = vectorizer.get_feature_names_out()
     df_weights = pd.DataFrame(
@@ -82,7 +117,14 @@ def compute_tfidf_metrics(
         }
         for _, row in top_df.iterrows()
     ]
-    return similarity_pct, top_keywords
+
+    if top_keywords:
+        matched_kw_count = sum(1 for kw in top_keywords if kw["present_in_resume"])
+        keyword_coverage = round((matched_kw_count / len(top_keywords)) * 100.0, 1)
+    else:
+        keyword_coverage = text_similarity
+
+    return text_similarity, keyword_coverage, top_keywords
 
 
 def _build_category_breakdown(
@@ -114,83 +156,120 @@ def _build_category_breakdown(
     return breakdown
 
 
-def _detect_missing_sections(resume_text: str) -> list[str]:
-    """Identify standard resume sections missing from the extracted text."""
-    lowered = resume_text.lower()
-    missing: list[str] = []
-    for section, keywords in SECTION_PATTERNS.items():
-        if not any(re.search(rf"\b{re.escape(kw)}\b", lowered) for kw in keywords):
-            missing.append(section)
-    return missing
+def _build_resume_strengths(
+    resume_word_count: int,
+    resume_page_count: int,
+    matching_skills: list[dict[str, str]],
+    additional_skills: list[dict[str, str]],
+    sections: dict[str, Any],
+) -> list[str]:
+    """Identify positive evidence directly observed in the uploaded resume."""
+    strengths: list[str] = []
+    if matching_skills:
+        top_names = ", ".join(s["name"] for s in matching_skills[:5])
+        strengths.append(
+            f"Direct overlap on {len(matching_skills)} job-aligned skill(s): {top_names}."
+        )
+    if 200 <= resume_word_count <= 950:
+        strengths.append(
+            f"Concise, readable length ({resume_word_count} words across {resume_page_count} page(s))."
+        )
+    present_sections = [
+        label
+        for key, label in (
+            ("summary", "Summary"),
+            ("skills_section", "Skills"),
+            ("experience", "Experience"),
+            ("projects", "Projects"),
+            ("education", "Education"),
+        )
+        if sections.get(key)
+    ]
+    if len(present_sections) >= 3:
+        strengths.append(f"Clear document structure with {', '.join(present_sections)} sections.")
+    if additional_skills:
+        extra_names = ", ".join(s["name"] for s in additional_skills[:4])
+        strengths.append(
+            f"Demonstrates {len(additional_skills)} complementary skill(s) beyond the core posting ({extra_names})."
+        )
+    if not strengths:
+        strengths.append("Selectable text extracted cleanly across all pages of the uploaded PDF.")
+    return strengths
 
 
 def _generate_suggestions(
     resume_text: str,
     resume_word_count: int,
-    tfidf_similarity: float,
-    skill_match_rate: float,
+    text_similarity: float,
     missing_skills: list[dict[str, str]],
     top_keywords: list[dict[str, Any]],
+    sections: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Create prioritized, actionable improvement recommendations."""
+    """Generate cautious, evidence-based recommendations grounded in actual extracted data."""
     suggestions: list[dict[str, str]] = []
 
     if missing_skills:
-        missing_names = [s["name"] for s in missing_skills[:8]]
-        extra_count = max(0, len(missing_skills) - 8)
-        suffix = f" (+{extra_count} more)" if extra_count else ""
+        first_skill = missing_skills[0]["name"]
+        other_names = [s["name"] for s in missing_skills[1:6]]
+        also_note = f" Other unmentioned requirements include {', '.join(other_names)}." if other_names else ""
         suggestions.append(
             {
                 "priority": "High",
-                "title": "Address missing job-required technical skills",
+                "title": f"Verify coverage of {first_skill} and missing requirements",
                 "detail": (
-                    f"The job description calls for {', '.join(missing_names)}{suffix}. "
-                    "Add hands-on projects or coursework demonstrating the skills you know, "
-                    "or prioritize learning these gaps before applying."
+                    f"Your resume does not clearly mention {first_skill}, which appears in the job "
+                    f"requirements. Add it only if you have relevant knowledge or experience.{also_note}"
                 ),
             }
         )
 
-    missing_terms = [kw["term"] for kw in top_keywords if not kw["present_in_resume"]][:6]
+    missing_terms = [kw["term"] for kw in top_keywords if not kw["present_in_resume"]][:5]
     if missing_terms:
         suggestions.append(
             {
-                "priority": "High" if tfidf_similarity < 45 else "Medium",
-                "title": "Incorporate high-impact domain keywords",
+                "priority": "High" if text_similarity < 40 else "Medium",
+                "title": "Align terminology with key job-description phrases",
                 "detail": (
-                    f"Important terms from the job description missing in your resume include: "
-                    f"{', '.join(missing_terms)}. Mirror the role's terminology naturally in your "
-                    "project bullets and summary."
+                    f"Terms emphasized in the posting that were not found in your resume include: "
+                    f"{', '.join(missing_terms)}. Where accurate, reflect these terms in your project "
+                    "descriptions or skills list."
                 ),
             }
         )
 
-    quantified_hits = re.findall(
-        r"\b\d+(?:\.\d+)?%|\b\d+\+\b|\$\d+|\b\d+x\b",
-        resume_text,
-    )
+    missing_sec_labels = [
+        label
+        for key, label in (
+            ("summary", "Summary"),
+            ("skills_section", "Skills"),
+            ("experience", "Experience"),
+            ("projects", "Projects"),
+            ("education", "Education"),
+        )
+        if not sections.get(key)
+    ]
+    if missing_sec_labels:
+        suggestions.append(
+            {
+                "priority": "Medium",
+                "title": "Clarify standard resume section headings",
+                "detail": (
+                    f"The following sections were not clearly recognized: {', '.join(missing_sec_labels)}. "
+                    "Using standard headings helps automated parsers and reviewers locate evidence quickly."
+                ),
+            }
+        )
+
+    quantified_hits = re.findall(r"\b\d+(?:\.\d+)?%|\b\d+\+\b|\$\d+|\b\d+x\b", resume_text)
     if len(quantified_hits) < 2:
         suggestions.append(
             {
                 "priority": "Medium",
-                "title": "Quantify project and engineering impact",
+                "title": "Add measurable context to existing projects",
                 "detail": (
-                    "Only minimal measurable metrics were detected in your resume. "
-                    "Add concrete outcomes such as accuracy scores, latency reductions, "
-                    "dataset sizes, or user counts (e.g., 'Improved model F1-score by 14%')."
-                ),
-            }
-        )
-
-    missing_sections = _detect_missing_sections(resume_text)
-    if missing_sections:
-        suggestions.append(
-            {
-                "priority": "Medium",
-                "title": "Include clear ATS-friendly section headings",
-                "detail": (
-                    f"Consider adding or clearly labeling: {', '.join(missing_sections)}. "
-                    "Standard section headers help both ATS parsers and recruiters scan quickly."
+                    "Few numeric metrics were detected in your resume text. Where you have real figures "
+                    "(such as dataset size, latency improvement, or test coverage), include them to "
+                    "strengthen project descriptions."
                 ),
             }
         )
@@ -201,45 +280,33 @@ def _generate_suggestions(
         suggestions.append(
             {
                 "priority": "Low",
-                "title": "Strengthen bullet points with engineering action verbs",
+                "title": "Lead project bullets with clear action verbs",
                 "detail": (
-                    "Start bullet points with strong verbs like 'Developed', 'Implemented', "
-                    "'Optimized', 'Evaluated', or 'Deployed' to highlight ownership."
+                    "Begin experience and project bullets with direct verbs such as 'Developed', "
+                    "'Implemented', 'Analyzed', or 'Evaluated' to improve readability."
                 ),
             }
         )
 
-    if resume_word_count < 200:
-        suggestions.append(
-            {
-                "priority": "Medium",
-                "title": "Expand concise project descriptions",
-                "detail": (
-                    f"Your resume has {resume_word_count} words, which may be too brief to showcase "
-                    "depth. Add architecture details, tools used, and measurable outcomes."
-                ),
-            }
-        )
-    elif resume_word_count > 1050:
+    if resume_word_count < 180:
         suggestions.append(
             {
                 "priority": "Low",
-                "title": "Tighten resume length for faster recruiter review",
+                "title": "Provide fuller project context",
                 "detail": (
-                    f"Your resume is {resume_word_count} words. Trim older or repetitive bullets "
-                    "to keep each bullet focused on impact and core requirements."
+                    f"Only {resume_word_count} words were extracted. Expanding your project roles and "
+                    "technical responsibilities can give reviewers clearer evidence of your skills."
                 ),
             }
         )
-
-    if not suggestions or (skill_match_rate >= 80 and tfidf_similarity >= 55):
+    elif resume_word_count > 1100:
         suggestions.append(
             {
-                "priority": "Info",
-                "title": "Strong alignment — tailor your summary for this specific role",
+                "priority": "Low",
+                "title": "Tighten resume length for scannability",
                 "detail": (
-                    "Your core skill profile aligns well with the job description. "
-                    "Customize your top 2-line summary to reference the target role and key achievements."
+                    f"Your resume contains {resume_word_count} words. Condensing older or repetitive "
+                    "bullets can keep the most relevant experience prominent."
                 ),
             }
         )
@@ -254,6 +321,8 @@ def analyze_resume_against_jd(
     resume_page_count: int,
     job_title: str = "Target Role",
     company_name: str = "",
+    sections: dict[str, Any] | None = None,
+    weights: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run full NLP + skill matching pipeline between a resume and job description."""
     if not resume_text or not resume_text.strip():
@@ -261,25 +330,37 @@ def analyze_resume_against_jd(
     if not job_description or len(job_description.strip().split()) < 8:
         raise ValueError("Please provide a job description with at least 8 words.")
 
+    parsed_sections = sections if sections is not None else extract_resume_sections(resume_text)
+    jd_analysis = analyze_job_description(job_description)
+
     resume_skills = extract_skills(resume_text)
-    jd_skills = extract_skills(job_description)
+    jd_skills = jd_analysis["all_skills"]
 
     resume_skill_names = {s["name"] for s in resume_skills}
     jd_skill_names = {s["name"] for s in jd_skills}
 
     matching_skills = [s for s in jd_skills if s["name"] in resume_skill_names]
     missing_skills = [s for s in jd_skills if s["name"] not in resume_skill_names]
+    additional_skills = [s for s in resume_skills if s["name"] not in jd_skill_names]
 
-    tfidf_similarity, top_keywords = compute_tfidf_metrics(resume_text, job_description)
+    text_similarity, keyword_coverage, top_keywords = compute_tfidf_metrics(
+        resume_text, job_description
+    )
 
     if jd_skills:
-        skill_match_rate = round((len(matching_skills) / len(jd_skills)) * 100.0, 1)
-        overall_score = round(0.55 * skill_match_rate + 0.45 * tfidf_similarity, 1)
+        skill_coverage = round((len(matching_skills) / len(jd_skills)) * 100.0, 1)
     else:
-        skill_match_rate = tfidf_similarity
-        overall_score = tfidf_similarity
+        skill_coverage = text_similarity
 
+    w = weights or Config.MATCH_WEIGHTS
+    overall_score = round(
+        w["skill_coverage"] * skill_coverage
+        + w["keyword_coverage"] * keyword_coverage
+        + w["text_similarity"] * text_similarity,
+        1,
+    )
     overall_score = max(0.0, min(100.0, overall_score))
+
     resume_word_count = len(resume_text.split())
     jd_word_count = len(job_description.split())
 
@@ -288,16 +369,24 @@ def analyze_resume_against_jd(
         jd_skills=jd_skills,
         matching_names=resume_skill_names & jd_skill_names,
     )
-
+    strengths = _build_resume_strengths(
+        resume_word_count=resume_word_count,
+        resume_page_count=resume_page_count,
+        matching_skills=matching_skills,
+        additional_skills=additional_skills,
+        sections=parsed_sections,
+    )
     suggestions = _generate_suggestions(
         resume_text=resume_text,
         resume_word_count=resume_word_count,
-        tfidf_similarity=tfidf_similarity,
-        skill_match_rate=skill_match_rate,
+        text_similarity=text_similarity,
         missing_skills=missing_skills,
         top_keywords=top_keywords,
+        sections=parsed_sections,
     )
 
+    matched_keywords = [kw["term"] for kw in top_keywords if kw["present_in_resume"]]
+    missing_keywords = [kw["term"] for kw in top_keywords if not kw["present_in_resume"]]
     preview = resume_text[:1200] + ("..." if len(resume_text) > 1200 else "")
 
     return {
@@ -308,15 +397,29 @@ def analyze_resume_against_jd(
         "resume_page_count": resume_page_count,
         "jd_word_count": jd_word_count,
         "overall_score": overall_score,
-        "tfidf_similarity": tfidf_similarity,
-        "skill_match_rate": skill_match_rate,
+        "text_similarity": text_similarity,
+        "tfidf_similarity": text_similarity,  # backward-compatible alias
+        "skill_coverage": skill_coverage,
+        "skill_match_rate": skill_coverage,  # backward-compatible alias
+        "keyword_coverage": keyword_coverage,
+        "score_formula": (
+            f"{int(w['skill_coverage'] * 100)}% Skill Coverage + "
+            f"{int(w['keyword_coverage'] * 100)}% Keyword Coverage + "
+            f"{int(w['text_similarity'] * 100)}% Text Similarity"
+        ),
         "matching_skills": matching_skills,
         "missing_skills": missing_skills,
+        "additional_skills": additional_skills,
         "resume_skills": resume_skills,
         "jd_skills": jd_skills,
+        "jd_analysis": jd_analysis,
         "category_breakdown": category_breakdown,
         "top_keywords": top_keywords,
+        "matched_keywords": matched_keywords,
+        "missing_keywords": missing_keywords,
+        "strengths": strengths,
         "suggestions": suggestions,
+        "extracted_sections": parsed_sections,
         "resume_preview": preview,
         "job_description": job_description.strip(),
     }

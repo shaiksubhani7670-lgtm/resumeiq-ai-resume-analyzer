@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}" />
+  {% block subpage_css %}{% endblock %}
+{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <div id="railBackdrop" class="rail-backdrop hidden"></div>
+
+  <aside id="sideRail" class="side-rail" aria-label="Workspace Navigation">
+    <a href="/workspace" class="rail-brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>RESUMEIQ</span>
+    </a>
+
+    <nav class="rail-nav">
+      <a href="/workspace" class="rail-link {% if active_page == 'workspace' %}active{% endif %}">
+        <span>Workspace</span>
+        <span class="mono-label">01</span>
+      </a>
+      <a href="/analyze" class="rail-link {% if active_page == 'analyze' %}active{% endif %}">
+        <span>New Analysis</span>
+        <span class="mono-label">02</span>
+      </a>
+      <a href="/results" class="rail-link {% if active_page == 'results' %}active{% endif %}">
+        <span>Latest Results</span>
+        <span class="mono-label">03</span>
+      </a>
+      <a href="/history" class="rail-link {% if active_page == 'history' %}active{% endif %}">
+        <span>Analysis History</span>
+        <span class="mono-label">04</span>
+      </a>
+      <a href="/skills" class="rail-link {% if active_page == 'skills' %}active{% endif %}">
+        <span>Skill Gap Explorer</span>
+        <span class="mono-label">05</span>
+      </a>
+      <a href="/reports" class="rail-link {% if active_page == 'reports' %}active{% endif %}">
+        <span>Reports</span>
+        <span class="mono-label">06</span>
+      </a>
+      <a href="/profile" class="rail-link {% if active_page == 'profile' %}active{% endif %}">
+        <span>Profile</span>
+        <span class="mono-label">07</span>
+      </a>
+      <a href="/settings" class="rail-link {% if active_page == 'settings' %}active{% endif %}">
+        <span>Settings &amp; Privacy</span>
+        <span class="mono-label">08</span>
+      </a>
+    </nav>
+
+    <div class="rail-footer">
+      {% if current_user %}
+        <div class="mono-label mono-ember">{{ current_user.full_name }}</div>
+        <div style="font-size: 0.74rem; color: var(--muted); margin: 4px 0 12px; overflow: hidden; text-overflow: ellipsis;">{{ current_user.email }}</div>
+      {% endif %}
+      <form action="/logout" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-ghost btn-sm" style="width: 100%;">Sign Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="compact-topbar">
+      <div class="topbar-left">
+        <button id="railToggleBtn" type="button" class="mobile-toggle-btn" aria-label="Toggle Navigation">&#9776;</button>
+        <span class="mono-label">{% block topbar_kicker %}RESUMEIQ / WORKSPACE{% endblock %}</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="/profile" class="btn btn-ghost btn-sm">Profile</a>
+        <a href="/analyze" class="btn btn-ember btn-sm">New Analysis</a>
+      </div>
+    </header>
+
+    <main class="page-content">
+      {% block app_content %}{% endblock %}
+    </main>
+
+    <footer class="ve-footer">
+      <div class="ve-footer-inner">
+        <span class="mono-label">RESUMEIQ &mdash; Career Intelligence</span>
+        <div class="ve-footer-links">
+          <a href="/workspace">Workspace</a>
+          <a href="/analyze">New Analysis</a>
+          <a href="/history">History</a>
+          <a href="/reports">Reports</a>
+          <a href="/profile">Profile</a>
+          <a href="/settings">Privacy</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+{% endblock %}
